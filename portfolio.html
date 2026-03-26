@@ -1,0 +1,1138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Portfolio — Sound Design & Music Composition</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080a0e;
+    --bg2: #0d1018;
+    --surface: #111520;
+    --border: rgba(255,255,255,0.07);
+    --accent: #c8a97e;
+    --accent2: #5b8fa8;
+    --text: #e8e4dc;
+    --muted: #6b7280;
+    --glow: rgba(200, 169, 126, 0.15);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 18px;
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* NOISE OVERLAY */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 1000;
+    opacity: 0.4;
+  }
+
+  /* WAVEFORM CANVAS */
+  #waveform-canvas {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 120px;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.15;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 24px 60px;
+    border-bottom: 1px solid transparent;
+    transition: border-color 0.4s, background 0.4s, backdrop-filter 0.4s;
+  }
+  nav.scrolled {
+    border-color: var(--border);
+    background: rgba(8,10,14,0.85);
+    backdrop-filter: blur(16px);
+  }
+  .nav-logo {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.25em;
+    color: var(--accent);
+    text-transform: uppercase;
+    text-decoration: none;
+  }
+  .nav-links {
+    display: flex;
+    gap: 40px;
+    list-style: none;
+  }
+  .nav-links a {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 0.3s;
+  }
+  .nav-links a:hover { color: var(--text); }
+
+  /* HERO */
+  .hero {
+    position: relative;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: 120px 60px 80px;
+    overflow: hidden;
+  }
+
+  .hero-bg-circle {
+    position: absolute;
+    border-radius: 50%;
+    filter: blur(80px);
+    pointer-events: none;
+  }
+  .hero-bg-circle:nth-child(1) {
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(91,143,168,0.12) 0%, transparent 70%);
+    top: -100px; right: -100px;
+    animation: drift 12s ease-in-out infinite alternate;
+  }
+  .hero-bg-circle:nth-child(2) {
+    width: 400px; height: 400px;
+    background: radial-gradient(circle, rgba(200,169,126,0.08) 0%, transparent 70%);
+    bottom: 100px; left: -80px;
+    animation: drift 16s ease-in-out infinite alternate-reverse;
+  }
+
+  @keyframes drift {
+    from { transform: translate(0, 0); }
+    to { transform: translate(30px, 20px); }
+  }
+
+  .hero-eyebrow {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 32px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    opacity: 0;
+    animation: fadeUp 1s 0.3s forwards;
+  }
+  .hero-eyebrow::before {
+    content: '';
+    display: block;
+    width: 40px;
+    height: 1px;
+    background: var(--accent);
+  }
+
+  .hero-title {
+    font-size: clamp(52px, 8vw, 110px);
+    font-weight: 300;
+    line-height: 1.0;
+    letter-spacing: -0.02em;
+    margin-bottom: 12px;
+    opacity: 0;
+    animation: fadeUp 1s 0.5s forwards;
+  }
+  .hero-title em {
+    font-style: italic;
+    color: var(--accent);
+  }
+
+  .hero-subtitle {
+    font-size: clamp(16px, 2.5vw, 26px);
+    font-weight: 300;
+    color: var(--muted);
+    font-style: italic;
+    margin-bottom: 56px;
+    opacity: 0;
+    animation: fadeUp 1s 0.7s forwards;
+  }
+
+  .hero-cta {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    opacity: 0;
+    animation: fadeUp 1s 0.9s forwards;
+  }
+
+  .btn {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    text-decoration: none;
+    padding: 16px 36px;
+    border: 1px solid;
+    cursor: pointer;
+    transition: all 0.3s;
+    display: inline-block;
+    background: none;
+  }
+  .btn-primary {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+  .btn-primary:hover {
+    background: var(--accent);
+    color: var(--bg);
+  }
+  .btn-ghost {
+    border-color: var(--border);
+    color: var(--muted);
+  }
+  .btn-ghost:hover {
+    border-color: var(--text);
+    color: var(--text);
+  }
+
+  .hero-scroll-indicator {
+    position: absolute;
+    bottom: 40px;
+    left: 60px;
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    opacity: 0;
+    animation: fadeUp 1s 1.3s forwards;
+  }
+  .scroll-line {
+    width: 1px;
+    height: 50px;
+    background: linear-gradient(to bottom, var(--accent), transparent);
+    animation: scrollLine 2s ease-in-out infinite;
+  }
+  @keyframes scrollLine {
+    0%, 100% { transform: scaleY(1); opacity: 1; }
+    50% { transform: scaleY(0.6); opacity: 0.4; }
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(24px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* SECTIONS */
+  section {
+    position: relative;
+    padding: 120px 60px;
+  }
+
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.35em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 60px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+    max-width: 200px;
+  }
+
+  .section-heading {
+    font-size: clamp(36px, 5vw, 64px);
+    font-weight: 300;
+    line-height: 1.1;
+    margin-bottom: 32px;
+  }
+  .section-heading em { font-style: italic; color: var(--accent); }
+
+  /* ABOUT */
+  .about-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 80px;
+    align-items: start;
+    margin-top: 60px;
+  }
+  .about-text p {
+    font-size: 20px;
+    font-weight: 300;
+    color: rgba(232,228,220,0.8);
+    margin-bottom: 24px;
+    line-height: 1.8;
+  }
+  .about-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+  }
+  .stat {
+    border-left: 1px solid var(--accent);
+    padding-left: 20px;
+  }
+  .stat-number {
+    font-size: 48px;
+    font-weight: 300;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 4px;
+  }
+  .stat-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .skills-list {
+    margin-top: 40px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .skill-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .skill-name {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--text);
+    display: flex;
+    justify-content: space-between;
+  }
+  .skill-bar {
+    height: 1px;
+    background: var(--border);
+    position: relative;
+  }
+  .skill-fill {
+    position: absolute;
+    top: 0; left: 0;
+    height: 100%;
+    background: linear-gradient(to right, var(--accent), var(--accent2));
+    width: 0%;
+    transition: width 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  /* WORK / PORTFOLIO */
+  .portfolio-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 2px;
+    margin-top: 60px;
+  }
+
+  .project-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    padding: 40px;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+    transition: border-color 0.3s;
+    group: true;
+  }
+  .project-card::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, var(--glow), transparent);
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .project-card:hover { border-color: rgba(200,169,126,0.3); }
+  .project-card:hover::before { opacity: 1; }
+
+  .project-type {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .project-type::before {
+    content: '';
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent2);
+  }
+
+  .project-title {
+    font-size: 28px;
+    font-weight: 400;
+    margin-bottom: 12px;
+    line-height: 1.2;
+    transition: color 0.3s;
+  }
+  .project-card:hover .project-title { color: var(--accent); }
+
+  .project-desc {
+    font-size: 16px;
+    color: var(--muted);
+    font-weight: 300;
+    line-height: 1.7;
+    margin-bottom: 32px;
+  }
+
+  .project-play {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    cursor: pointer;
+    border: none;
+    background: none;
+    padding: 0;
+    transition: gap 0.3s;
+  }
+  .project-play:hover { gap: 20px; }
+  .play-icon {
+    width: 32px;
+    height: 32px;
+    border: 1px solid var(--accent);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.3s;
+  }
+  .project-play:hover .play-icon { background: var(--accent); }
+  .play-icon svg { width: 10px; height: 10px; fill: var(--accent); transition: fill 0.3s; margin-left: 2px; }
+  .project-play:hover .play-icon svg { fill: var(--bg); }
+
+  .project-tags {
+    position: absolute;
+    bottom: 40px;
+    right: 40px;
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  .tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 8px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    padding: 4px 10px;
+  }
+
+  /* AUDIO PLAYER BAR */
+  .audio-bar {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 200;
+    background: rgba(13,16,24,0.95);
+    backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border);
+    padding: 16px 60px;
+    display: flex;
+    align-items: center;
+    gap: 32px;
+    transform: translateY(100%);
+    transition: transform 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+  .audio-bar.visible { transform: translateY(0); }
+  .audio-track-name {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.15em;
+    color: var(--text);
+    white-space: nowrap;
+    min-width: 200px;
+  }
+  .audio-controls {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+  .ctrl-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 4px;
+    transition: color 0.2s;
+    font-size: 16px;
+    display: flex;
+    align-items: center;
+  }
+  .ctrl-btn:hover { color: var(--accent); }
+  .ctrl-btn.play-pause {
+    width: 36px;
+    height: 36px;
+    border: 1px solid var(--accent);
+    border-radius: 50%;
+    color: var(--accent);
+    justify-content: center;
+  }
+  .audio-progress {
+    flex: 1;
+    height: 2px;
+    background: var(--border);
+    position: relative;
+    cursor: pointer;
+  }
+  .audio-progress-fill {
+    position: absolute;
+    top: 0; left: 0;
+    height: 100%;
+    background: var(--accent);
+    width: 0%;
+    transition: width 0.1s;
+  }
+  .audio-time {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    white-space: nowrap;
+  }
+  .audio-close {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 18px;
+    line-height: 1;
+    transition: color 0.2s;
+  }
+  .audio-close:hover { color: var(--text); }
+
+  /* VISUALIZER BARS */
+  .visualizer {
+    display: flex;
+    align-items: flex-end;
+    gap: 2px;
+    height: 24px;
+    margin-right: 8px;
+  }
+  .vis-bar {
+    width: 3px;
+    background: var(--accent);
+    border-radius: 1px;
+    height: 4px;
+    opacity: 0.5;
+  }
+  .audio-bar.playing .vis-bar:nth-child(1) { animation: vis 0.8s 0s ease-in-out infinite alternate; }
+  .audio-bar.playing .vis-bar:nth-child(2) { animation: vis 0.8s 0.15s ease-in-out infinite alternate; }
+  .audio-bar.playing .vis-bar:nth-child(3) { animation: vis 0.8s 0.3s ease-in-out infinite alternate; }
+  .audio-bar.playing .vis-bar:nth-child(4) { animation: vis 0.8s 0.1s ease-in-out infinite alternate; }
+  .audio-bar.playing .vis-bar:nth-child(5) { animation: vis 0.8s 0.25s ease-in-out infinite alternate; }
+  @keyframes vis {
+    from { height: 4px; opacity: 0.4; }
+    to { height: 22px; opacity: 1; }
+  }
+
+  /* SERVICES */
+  .services-section { background: var(--bg2); }
+  .services-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    background: var(--border);
+    margin-top: 60px;
+    border: 1px solid var(--border);
+  }
+  .service-item {
+    background: var(--bg2);
+    padding: 48px 40px;
+    transition: background 0.3s;
+  }
+  .service-item:hover { background: var(--surface); }
+  .service-icon {
+    font-size: 32px;
+    margin-bottom: 24px;
+    display: block;
+  }
+  .service-title {
+    font-size: 24px;
+    font-weight: 400;
+    margin-bottom: 12px;
+  }
+  .service-desc {
+    font-size: 15px;
+    color: var(--muted);
+    font-weight: 300;
+    line-height: 1.7;
+  }
+
+  /* CONTACT */
+  .contact-inner {
+    max-width: 680px;
+    margin: 0 auto;
+    text-align: center;
+  }
+  .contact-inner .section-label {
+    justify-content: center;
+  }
+  .contact-inner .section-label::after { display: none; }
+  .contact-inner .section-label::before {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+    max-width: 100px;
+  }
+  .contact-email {
+    font-size: clamp(24px, 4vw, 48px);
+    font-weight: 300;
+    font-style: italic;
+    color: var(--accent);
+    text-decoration: none;
+    display: block;
+    margin: 40px 0;
+    transition: color 0.3s;
+    border-bottom: 1px solid transparent;
+    padding-bottom: 4px;
+  }
+  .contact-email:hover {
+    color: var(--text);
+    border-color: var(--accent);
+  }
+  .contact-sub {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 48px;
+  }
+  .social-links {
+    display: flex;
+    justify-content: center;
+    gap: 32px;
+    margin-top: 48px;
+  }
+  .social-links a {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    text-decoration: none;
+    transition: color 0.3s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .social-links a::before {
+    content: '';
+    width: 20px;
+    height: 1px;
+    background: var(--muted);
+    transition: background 0.3s, width 0.3s;
+  }
+  .social-links a:hover { color: var(--accent); }
+  .social-links a:hover::before { background: var(--accent); width: 30px; }
+
+  /* FOOTER */
+  footer {
+    border-top: 1px solid var(--border);
+    padding: 32px 60px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  footer span {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    text-transform: uppercase;
+  }
+
+  /* DIVIDER */
+  .divider {
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(to right, transparent, var(--border), transparent);
+  }
+
+  /* SCROLL REVEAL */
+  .reveal {
+    opacity: 0;
+    transform: translateY(30px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  .reveal.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* RESPONSIVE */
+  @media (max-width: 900px) {
+    nav { padding: 20px 24px; }
+    .nav-links { gap: 24px; }
+    section { padding: 80px 24px; }
+    .hero { padding: 100px 24px 60px; }
+    .about-grid { grid-template-columns: 1fr; gap: 48px; }
+    .services-grid { grid-template-columns: 1fr; }
+    .portfolio-grid { grid-template-columns: 1fr; }
+    footer { padding: 24px; flex-direction: column; gap: 12px; }
+    .audio-bar { padding: 16px 24px; gap: 16px; }
+    .audio-track-name { min-width: unset; font-size: 9px; }
+    .hero-scroll-indicator { left: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="waveform-canvas"></canvas>
+
+<!-- NAV -->
+<nav id="nav">
+  <a href="#" class="nav-logo">SD / MC</a>
+  <ul class="nav-links">
+    <li><a href="#about">About</a></li>
+    <li><a href="#work">Work</a></li>
+    <li><a href="#services">Services</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg-circle"></div>
+  <div class="hero-bg-circle"></div>
+  <div class="hero-eyebrow">Sound Design & Music Composition</div>
+  <h1 class="hero-title">Your <em>Name</em><br>Here</h1>
+  <p class="hero-subtitle">Crafting sonic worlds for film, games & interactive media</p>
+  <div class="hero-cta">
+    <a href="#work" class="btn btn-primary">Listen to Work</a>
+    <a href="#contact" class="btn btn-ghost">Get in Touch</a>
+  </div>
+  <div class="hero-scroll-indicator">
+    <div class="scroll-line"></div>
+    Scroll
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="section-label">About</div>
+  <h2 class="section-heading reveal">Where <em>silence</em><br>becomes story</h2>
+  <div class="about-grid">
+    <div class="about-text reveal">
+      <p>I create immersive soundscapes and original scores that deepen emotional connection between audience and story. Every project begins with listening — to the director's vision, the edit's rhythm, the silences between cuts.</p>
+      <p>With a background rooted in both music theory and psychoacoustics, I approach each project as a unique sonic ecosystem, building textures and themes that feel inevitable in retrospect.</p>
+      <p>Currently available for features, series, games, and interactive installations.</p>
+      <div class="skills-list">
+        <div class="skill-item">
+          <div class="skill-name"><span>Orchestral Composition</span><span>95%</span></div>
+          <div class="skill-bar"><div class="skill-fill" data-width="95"></div></div>
+        </div>
+        <div class="skill-item">
+          <div class="skill-name"><span>Sound Design & Foley</span><span>92%</span></div>
+          <div class="skill-bar"><div class="skill-fill" data-width="92"></div></div>
+        </div>
+        <div class="skill-item">
+          <div class="skill-name"><span>Electronic / Hybrid Scoring</span><span>88%</span></div>
+          <div class="skill-bar"><div class="skill-fill" data-width="88"></div></div>
+        </div>
+        <div class="skill-item">
+          <div class="skill-name"><span>Interactive Audio (FMOD/Wwise)</span><span>80%</span></div>
+          <div class="skill-bar"><div class="skill-fill" data-width="80"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="about-stats reveal">
+      <div class="stat">
+        <div class="stat-number">40+</div>
+        <div class="stat-label">Projects Completed</div>
+      </div>
+      <div class="stat">
+        <div class="stat-number">8</div>
+        <div class="stat-label">Years of Experience</div>
+      </div>
+      <div class="stat">
+        <div class="stat-number">12</div>
+        <div class="stat-label">Film Festivals</div>
+      </div>
+      <div class="stat">
+        <div class="stat-number">3</div>
+        <div class="stat-label">Awards Won</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- WORK -->
+<section id="work">
+  <div class="section-label">Selected Work</div>
+  <h2 class="section-heading reveal">The <em>reel</em></h2>
+  <div class="portfolio-grid">
+
+    <div class="project-card reveal" style="transition-delay:0.1s">
+      <div class="project-type">Feature Film</div>
+      <h3 class="project-title">The Weight of Distance</h3>
+      <p class="project-desc">A sparse, intimate score for a slow-cinema drama. Prepared piano, field recordings from the Atacama desert, and solo cello.</p>
+      <button class="project-play" onclick="playTrack('The Weight of Distance', 'Feature Film · 2024')">
+        <span class="play-icon">
+          <svg viewBox="0 0 10 10"><polygon points="2,1 9,5 2,9"/></svg>
+        </span>
+        Listen to Excerpt
+      </button>
+      <div class="project-tags">
+        <span class="tag">Drama</span>
+        <span class="tag">Orchestral</span>
+      </div>
+    </div>
+
+    <div class="project-card reveal" style="transition-delay:0.2s">
+      <div class="project-type" style="color:#a87eb8">Game Audio</div>
+      <div class="project-type" style="color:#a87eb8;display:none"></div>
+      <div style="font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:#a87eb8;margin-bottom:16px;display:flex;align-items:center;gap:8px"><span style="width:6px;height:6px;border-radius:50%;background:#a87eb8;display:inline-block"></span>Game Audio</div>
+      <h3 class="project-title">Echoes of Altara</h3>
+      <p class="project-desc">Adaptive soundtrack and full SFX library for an open-world RPG. 4 hours of original music with dynamic layering via Wwise.</p>
+      <button class="project-play" onclick="playTrack('Echoes of Altara — Main Theme', 'Game Audio · 2023')">
+        <span class="play-icon">
+          <svg viewBox="0 0 10 10"><polygon points="2,1 9,5 2,9"/></svg>
+        </span>
+        Listen to Excerpt
+      </button>
+      <div class="project-tags">
+        <span class="tag">RPG</span>
+        <span class="tag">Adaptive</span>
+        <span class="tag">Wwise</span>
+      </div>
+    </div>
+
+    <div class="project-card reveal" style="transition-delay:0.3s">
+      <div style="font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:#5b8fa8;margin-bottom:16px;display:flex;align-items:center;gap:8px"><span style="width:6px;height:6px;border-radius:50%;background:#5b8fa8;display:inline-block"></span>Documentary</div>
+      <h3 class="project-title">Fault Lines</h3>
+      <p class="project-desc">Environmental sound design and original score for a feature documentary on climate migration. Won Best Sound at DOC NYC 2023.</p>
+      <button class="project-play" onclick="playTrack('Fault Lines — Main Titles', 'Documentary · 2023')">
+        <span class="play-icon">
+          <svg viewBox="0 0 10 10"><polygon points="2,1 9,5 2,9"/></svg>
+        </span>
+        Listen to Excerpt
+      </button>
+      <div class="project-tags">
+        <span class="tag">Documentary</span>
+        <span class="tag">Field Rec</span>
+      </div>
+    </div>
+
+    <div class="project-card reveal" style="transition-delay:0.15s">
+      <div style="font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:#c8a97e;margin-bottom:16px;display:flex;align-items:center;gap:8px"><span style="width:6px;height:6px;border-radius:50%;background:#c8a97e;display:inline-block"></span>Short Film</div>
+      <h3 class="project-title">Tidal</h3>
+      <p class="project-desc">Hybrid score blending modular synthesis with chamber strings for a 20-minute psychological thriller. Sundance 2024 selection.</p>
+      <button class="project-play" onclick="playTrack('Tidal — Tension Suite', 'Short Film · 2024')">
+        <span class="play-icon">
+          <svg viewBox="0 0 10 10"><polygon points="2,1 9,5 2,9"/></svg>
+        </span>
+        Listen to Excerpt
+      </button>
+      <div class="project-tags">
+        <span class="tag">Thriller</span>
+        <span class="tag">Hybrid</span>
+        <span class="tag">Sundance</span>
+      </div>
+    </div>
+
+    <div class="project-card reveal" style="transition-delay:0.25s">
+      <div style="font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:#8fa87e;margin-bottom:16px;display:flex;align-items:center;gap:8px"><span style="width:6px;height:6px;border-radius:50%;background:#8fa87e;display:inline-block"></span>Interactive</div>
+      <h3 class="project-title">Deep Atlas</h3>
+      <p class="project-desc">Generative soundscape for a museum installation on ocean biodiversity. Reacts in real time to visitor proximity and movement data.</p>
+      <button class="project-play" onclick="playTrack('Deep Atlas — Installation Loop', 'Interactive · 2023')">
+        <span class="play-icon">
+          <svg viewBox="0 0 10 10"><polygon points="2,1 9,5 2,9"/></svg>
+        </span>
+        Listen to Excerpt
+      </button>
+      <div class="project-tags">
+        <span class="tag">Generative</span>
+        <span class="tag">Installation</span>
+      </div>
+    </div>
+
+    <div class="project-card reveal" style="transition-delay:0.35s">
+      <div style="font-family:'Space Mono',monospace;font-size:9px;letter-spacing:.2em;text-transform:uppercase;color:#a87e7e;margin-bottom:16px;display:flex;align-items:center;gap:8px"><span style="width:6px;height:6px;border-radius:50%;background:#a87e7e;display:inline-block"></span>TV Series</div>
+      <h3 class="project-title">Unmapped</h3>
+      <p class="project-desc">Original score for a 6-episode drama series. Recurring themes, character motifs, and full sound design across 4 hours of television.</p>
+      <button class="project-play" onclick="playTrack('Unmapped — Series Theme', 'TV Series · 2022')">
+        <span class="play-icon">
+          <svg viewBox="0 0 10 10"><polygon points="2,1 9,5 2,9"/></svg>
+        </span>
+        Listen to Excerpt
+      </button>
+      <div class="project-tags">
+        <span class="tag">Drama</span>
+        <span class="tag">Series</span>
+        <span class="tag">Leitmotif</span>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- SERVICES -->
+<section id="services" class="services-section">
+  <div class="section-label">What I Do</div>
+  <h2 class="section-heading reveal">Full-service <em>sonic</em><br>storytelling</h2>
+  <div class="services-grid reveal">
+    <div class="service-item">
+      <span class="service-icon">🎼</span>
+      <h3 class="service-title">Original Score</h3>
+      <p class="service-desc">Orchestral, chamber, electronic, and hybrid scores tailored to your project's emotional arc. From a single instrument to full ensemble.</p>
+    </div>
+    <div class="service-item">
+      <span class="service-icon">🎧</span>
+      <h3 class="service-title">Sound Design</h3>
+      <p class="service-desc">Custom SFX, Foley, and atmospheric textures. Building the invisible architecture of your world from the ground up.</p>
+    </div>
+    <div class="service-item">
+      <span class="service-icon">🎮</span>
+      <h3 class="service-title">Interactive Audio</h3>
+      <p class="service-desc">Adaptive music systems and dynamic soundscapes for games and installations via FMOD, Wwise, or custom Max/MSP patches.</p>
+    </div>
+    <div class="service-item">
+      <span class="service-icon">🎙️</span>
+      <h3 class="service-title">Audio Post</h3>
+      <p class="service-desc">Dialogue editing, ADR supervision, mixing and mastering to industry standards for cinema, streaming, and broadcast.</p>
+    </div>
+    <div class="service-item">
+      <span class="service-icon">🌐</span>
+      <h3 class="service-title">Sync & Licensing</h3>
+      <p class="service-desc">Catalogue of licensable tracks available for advertising, branded content, and editorial placement.</p>
+    </div>
+    <div class="service-item">
+      <span class="service-icon">🎻</span>
+      <h3 class="service-title">Live Recording</h3>
+      <p class="service-desc">Studio orchestration and session recording coordination, from string quartets to full orchestras at select partner studios.</p>
+    </div>
+  </div>
+</section>
+
+<div class="divider"></div>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="contact-inner">
+    <div class="section-label reveal">Get in Touch</div>
+    <h2 class="section-heading reveal">Let's make<br>something <em>memorable</em></h2>
+    <p class="contact-sub reveal">Available for projects worldwide — remote & on-site</p>
+    <a href="mailto:hello@yourname.com" class="contact-email reveal">hello@yourname.com</a>
+    <div class="hero-cta" style="justify-content:center" class="reveal">
+      <a href="mailto:hello@yourname.com" class="btn btn-primary">Start a Project</a>
+    </div>
+    <div class="social-links reveal">
+      <a href="#">IMDb</a>
+      <a href="#">SoundCloud</a>
+      <a href="#">Instagram</a>
+      <a href="#">LinkedIn</a>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <span>© 2026 Your Name — Sound Designer & Composer</span>
+  <span>Built for sonic storytellers</span>
+</footer>
+
+<!-- AUDIO PLAYER BAR -->
+<div class="audio-bar" id="audioBar">
+  <div class="visualizer">
+    <div class="vis-bar"></div>
+    <div class="vis-bar"></div>
+    <div class="vis-bar"></div>
+    <div class="vis-bar"></div>
+    <div class="vis-bar"></div>
+  </div>
+  <div class="audio-track-name" id="audioTrackName">Track Name</div>
+  <div class="audio-controls">
+    <button class="ctrl-btn play-pause" id="playPauseBtn" onclick="togglePlay()">▶</button>
+  </div>
+  <div class="audio-progress" id="audioProgress" onclick="seekAudio(event)">
+    <div class="audio-progress-fill" id="progressFill"></div>
+  </div>
+  <div class="audio-time" id="audioTime">0:00 / 0:00</div>
+  <button class="audio-close" onclick="closePlayer()">✕</button>
+</div>
+
+<script>
+// NAV SCROLL
+const nav = document.getElementById('nav');
+window.addEventListener('scroll', () => {
+  nav.classList.toggle('scrolled', window.scrollY > 40);
+});
+
+// SCROLL REVEAL
+const reveals = document.querySelectorAll('.reveal');
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      e.target.classList.add('visible');
+      // Skill bars
+      const bars = e.target.querySelectorAll('.skill-fill');
+      bars.forEach(b => {
+        setTimeout(() => { b.style.width = b.dataset.width + '%'; }, 300);
+      });
+    }
+  });
+}, { threshold: 0.1, rootMargin: '0px 0px -50px 0px' });
+reveals.forEach(r => observer.observe(r));
+
+// Also observe skill bars inside other reveals
+document.querySelectorAll('.skill-fill').forEach(b => {
+  const obs = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) b.style.width = b.dataset.width + '%';
+    });
+  }, { threshold: 0.3 });
+  obs.observe(b);
+});
+
+// WAVEFORM CANVAS
+const canvas = document.getElementById('waveform-canvas');
+const ctx = canvas.getContext('2d');
+let waveTime = 0;
+
+function resizeCanvas() {
+  canvas.width = window.innerWidth;
+  canvas.height = 120;
+}
+window.addEventListener('resize', resizeCanvas);
+resizeCanvas();
+
+function drawWave() {
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  const w = canvas.width, h = canvas.height;
+  const bars = Math.floor(w / 4);
+
+  for (let i = 0; i < bars; i++) {
+    const x = (i / bars) * w;
+    const wave1 = Math.sin((i / bars) * Math.PI * 6 + waveTime) * 0.5 + 0.5;
+    const wave2 = Math.sin((i / bars) * Math.PI * 12 + waveTime * 1.3) * 0.25 + 0.25;
+    const combined = (wave1 + wave2) * 0.6;
+    const barH = 4 + combined * 90;
+    const y = h - barH;
+
+    const grad = ctx.createLinearGradient(0, y, 0, h);
+    grad.addColorStop(0, 'rgba(200,169,126,0.6)');
+    grad.addColorStop(1, 'rgba(91,143,168,0.1)');
+    ctx.fillStyle = grad;
+    ctx.fillRect(x, y, 2, barH);
+  }
+  waveTime += 0.015;
+  requestAnimationFrame(drawWave);
+}
+drawWave();
+
+// AUDIO PLAYER (simulated — replace with real audio src)
+let isPlaying = false;
+let currentTime = 0;
+let duration = 120; // 2 min demo
+let playerInterval = null;
+
+function playTrack(name, meta) {
+  document.getElementById('audioTrackName').textContent = name + ' — ' + meta;
+  document.getElementById('audioBar').classList.add('visible');
+  isPlaying = true;
+  document.getElementById('audioBar').classList.add('playing');
+  document.getElementById('playPauseBtn').textContent = '⏸';
+  startProgress();
+}
+
+function togglePlay() {
+  isPlaying = !isPlaying;
+  document.getElementById('playPauseBtn').textContent = isPlaying ? '⏸' : '▶';
+  document.getElementById('audioBar').classList.toggle('playing', isPlaying);
+  if (isPlaying) startProgress();
+  else clearInterval(playerInterval);
+}
+
+function startProgress() {
+  clearInterval(playerInterval);
+  playerInterval = setInterval(() => {
+    if (currentTime >= duration) { currentTime = 0; }
+    currentTime += 0.5;
+    const pct = (currentTime / duration) * 100;
+    document.getElementById('progressFill').style.width = pct + '%';
+    document.getElementById('audioTime').textContent = formatTime(currentTime) + ' / ' + formatTime(duration);
+  }, 500);
+}
+
+function seekAudio(e) {
+  const bar = document.getElementById('audioProgress');
+  const rect = bar.getBoundingClientRect();
+  const pct = (e.clientX - rect.left) / rect.width;
+  currentTime = pct * duration;
+}
+
+function closePlayer() {
+  document.getElementById('audioBar').classList.remove('visible', 'playing');
+  clearInterval(playerInterval);
+  isPlaying = false;
+  currentTime = 0;
+  document.getElementById('progressFill').style.width = '0%';
+}
+
+function formatTime(s) {
+  const m = Math.floor(s / 60);
+  const sec = Math.floor(s % 60);
+  return m + ':' + (sec < 10 ? '0' : '') + sec;
+}
+</script>
+</body>
+</html>
